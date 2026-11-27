@@ -79,7 +79,9 @@ Additional neighbourhoods will be added as the platform expands.
 - Provider account creation using Supabase Authentication.
 - Provider profile database.
 - Provider application status management.
-- Customer service request interface (under development).
+- Customer service request form connected to Supabase.
+- Provider signup trigger that creates pending provider records, including when email confirmation is enabled.
+- Database schema with Row Level Security policies.
 - Supabase database integration.
 
 ## Technology Stack
@@ -127,7 +129,20 @@ Juba-ServeLink/
 ├── index.html
 ├── provider-register.html
 ├── customer-request.html
+├── supabase-schema.sql
 └── README.md
 
 
 https://stardev.io/developers/garango123
+
+
+## Supabase setup
+
+1. Open the Supabase project linked in the frontend.
+2. Open SQL Editor and run the complete contents of `supabase-schema.sql`.
+3. Configure email confirmation and the production redirect URL in Authentication settings.
+4. Test provider registration with an email address you control, then confirm the account.
+5. Review provider details before manually changing status to `approved`.
+6. Submit a customer request and verify it appears in the `service_requests` table.
+
+The frontend uses only the Supabase publishable key. Never put a service-role key in browser code. Public visitors cannot read customer requests or pending provider records.
