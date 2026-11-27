@@ -84,3 +84,132 @@ after insert on auth.users
 for each row execute procedure public.handle_new_provider();
 
 -- IMPORTANT: Approve providers manually in the Supabase dashboard after verification.
+
+
+-- ADMIN DASHBOARD EXTENSION. Run this updated file in the Supabase SQL Editor.
+-- Create an Auth user for the first administrator, then grant it access as described in README.md.
+create table if not exists public.admin_users (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  email text not null unique,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.is_admin()
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.admin_users a where a.user_id = (select auth.uid()));
+$$;
+grant execute on function public.is_admin() to anon, authenticated;
+
+create table if not exists public.service_categories (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique,
+  description text not null default '',
+  created_at timestamptz not null default now()
+);
+create table if not exists public.service_areas (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.admin_activity_logs (
+  id uuid primary key default gen_random_uuid(),
+  admin_id uuid not null references public.admin_users(user_id) on delete cascade,
+  action text not null,
+  details text not null default '',
+  created_at timestamptz not null default now()
+);
+
+insert into public.service_categories(name,description) values
+ ('Electrical services','Electrical wiring, solar installation and repairs'),
+ ('Plumbing','Water systems, pipes and drainage'),
+ ('Automotive / Mechanics','Vehicle repair and mechanical services'),
+ ('Construction / Masonry','Building, masonry and construction'),
+ ('Painting / Carpentry','Painting, furniture and woodwork'),
+ ('Cleaning','Home and office cleaning'),
+ ('Delivery / Moving','Local delivery and moving'),
+ ('Technology / Computer repair','Computer, IT and networking support'),
+ ('Appliance repair','Household appliance maintenance'),
+ ('Creative services','Graphic design, photography and printing'),
+ ('Other services','Other local professional services')
+on conflict(name) do nothing;
+
+insert into public.service_areas(name) values
+ ('Munuki'),('Gudele'),('Jebel'),('Kator'),('Tongpiny'),('Hai Cinema'),
+ ('Custom'),('Atlabara'),('Shirkat'),('Mia Saba'),('Mauna'),('Hai Kuwait'),
+ ('Hai Malakal'),('Malakia'),('Jabrona'),('Konyokonyo'),('Newsite'),
+ ('Gumbo Shirkat'),('Hai Referendum'),('Hai Thura'),('Logologo'),('Buoba')
+on conflict(name) do nothing;
+
+alter table public.admin_users enable row level security;
+alter table public.service_categories enable row level security;
+alter table public.service_areas enable row level security;
+alter table public.admin_activity_logs enable row level security;
+
+drop policy if exists "Admins can view their own admin record" on public.admin_users;
+create policy "Admins can view their own admin record" on public.admin_users
+for select to authenticated using (user_id = (select auth.uid()));
+
+drop policy if exists "Public can read categories" on public.service_categories;
+create policy "Public can read categories" on public.service_categories
+for select to anon, authenticated using (true);
+drop policy if exists "Admins manage categories" on public.service_categories;
+create policy "Admins manage categories" on public.service_categories
+for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "Public can read service areas" on public.service_areas;
+create policy "Public can read service areas" on public.service_areas
+for select to anon, authenticated using (true);
+drop policy if exists "Admins manage service areas" on public.service_areas;
+create policy "Admins manage service areas" on public.service_areas
+for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "Admins read activity logs" on public.admin_activity_logs;
+create policy "Admins read activity logs" on public.admin_activity_logs
+for select to authenticated using (public.is_admin());
+drop policy if exists "Admins write activity logs" on public.admin_activity_logs;
+create policy "Admins write activity logs" on public.admin_activity_logs
+for insert to authenticated with check (public.is_admin() and admin_id = (select auth.uid()));
+
+-- Replace the old provider policies so providers cannot approve themselves.
+drop policy if exists "Public can view approved providers" on public.providers;
+drop policy if exists "Providers can view own profile" on public.providers;
+drop policy if exists "Providers can update own profile" on public.providers;
+drop policy if exists "Public and owners view eligible provider records" on public.providers;
+create policy "Public and owners view eligible provider records" on public.providers
+for select to anon, authenticated using (status = 'approved' or id = (select auth.uid()) or public.is_admin());
+drop policy if exists "Admins manage providers" on public.providers;
+create policy "Admins manage providers" on public.providers
+for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "Providers update own non-admin fields" on public.providers;
+create policy "Providers update own non-admin fields" on public.providers
+for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
+
+create or replace function public.prevent_provider_privilege_changes()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() and (
+    new.status is distinct from old.status or
+    new.id is distinct from old.id or
+    new.full_name is distinct from old.full_name or
+    new.phone is distinct from old.phone or
+    new.whatsapp is distinct from old.whatsapp or
+    new.service_category is distinct from old.service_category or
+    new.experience_years is distinct from old.experience_years or
+    new.service_areas is distinct from old.service_areas
+  ) then
+    raise exception 'Provider approval and identity details can only be changed by an administrator.';
+  end if;
+  new.updated_at = now();
+  return new;
+end;
+$$;
+drop trigger if exists protect_provider_privilege_changes on public.providers;
+create trigger protect_provider_privilege_changes before update on public.providers
+for each row execute procedure public.prevent_provider_privilege_changes();
+
+-- Customer requests stay private; administrators alone can read and update them.
+drop policy if exists "Admins manage service requests" on public.service_requests;
+create policy "Admins manage service requests" on public.service_requests
+for all to authenticated using (public.is_admin()) with check (public.is_admin());
