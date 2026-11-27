@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102a43"><meta name="description" content="Request trusted local services in Juba, South Sudan with Juba ServeLink.">
+<title>Request a Service | Juba ServeLink</title>
+<style>
+:root{--navy:#102a43;--green:#15966a;--ink:#172b3a;--muted:#647787;--line:#e3eaf0;--bg:#f5f8fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--navy);color:#fff;padding:16px max(20px,calc((100% - 900px)/2));display:flex;justify-content:space-between;gap:16px;align-items:center}
+header a{color:#fff;text-decoration:none;font-weight:700}.wrap{max-width:760px;margin:36px auto;padding:0 18px 50px}
+h1{color:var(--navy);margin:0}.intro{color:var(--muted);margin:8px 0 22px}
+form{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 14px 38px #102a4310}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field{margin-bottom:15px}.full{grid-column:1/-1}
+label{display:block;font-weight:700;font-size:.9rem;margin-bottom:7px}
+input,select,textarea{width:100%;padding:13px;border:1px solid #d8e2e9;border-radius:10px;font:inherit;background:#fbfdfe;color:var(--ink)}
+textarea{min-height:125px;resize:vertical}input:focus,select:focus,textarea:focus{outline:3px solid #15966a22;border-color:var(--green)}
+button{width:100%;border:0;border-radius:10px;background:var(--green);color:white;padding:14px;font:700 1rem inherit;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}.status{display:none;margin-top:16px;padding:13px;border-radius:10px}.status.show{display:block}.success{background:#e9f7f0;color:#08764f}.error{background:#fff0ef;color:#9c2620}
+.note{font-size:.83rem;color:var(--muted);margin-top:14px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.full{grid-column:auto}form{padding:18px}header{padding:14px 18px}}
+</style></head>
+<body>
+<header><strong>JUBA SERVELINK</strong><a href="index.html">← Home</a></header>
+<main class="wrap"><h1>Request a local service</h1><p class="intro">Describe what you need and where. A ServeLink administrator can follow up using your contact details.</p>
+<form id="requestForm"><div class="grid">
+<div class="field"><label for="name">Your name *</label><input id="name" required maxlength="100" autocomplete="name"></div>
+<div class="field"><label for="phone">Phone number *</label><input id="phone" required type="tel" maxlength="30" autocomplete="tel" placeholder="+211..."></div>
+<div class="field"><label for="email">Email (optional)</label><input id="email" type="email" maxlength="160" autocomplete="email"></div>
+<div class="field"><label for="area">Neighbourhood *</label><select id="area" required><option value="">Choose your area</option><option>Munuki</option><option>Gudele</option><option>Jebel</option><option>Kator</option><option>Tongpiny</option><option>Hai Cinema</option><option>Custom</option><option>Atlabara</option><option>Shirkat</option><option>Mauna</option><option>Hai Kuwait</option><option>Hai Malakal</option><option>Malakia</option><option>Jabrona</option><option>Konyokonyo</option><option>Newsite</option><option>Gumbo Shirkat</option><option>Other</option></select></div>
+<div class="field full"><label for="category">Service needed *</label><select id="category" required><option value="">Choose a category</option><option>Electrical services</option><option>Plumbing</option><option>Automotive / Mechanics</option><option>Construction / Masonry</option><option>Painting / Carpentry</option><option>Cleaning</option><option>Delivery / Moving</option><option>Technology / Computer repair</option><option>Appliance repair</option><option>Creative services</option><option>Other services</option></select></div>
+<div class="field full"><label for="description">Describe the work *</label><textarea id="description" required maxlength="1500" placeholder="Explain the problem, preferred timing, and any useful details."></textarea></div>
+<div class="field full"><label for="contact">Preferred contact method</label><select id="contact"><option value="phone">Phone call</option><option value="whatsapp">WhatsApp</option><option value="email">Email</option></select></div>
+</div><button id="submit" type="submit">Submit service request</button><div id="status" class="status" role="status" aria-live="polite"></div>
+<p class="note">Only submit information you are comfortable sharing. Do not include passwords, payment-card details, or sensitive personal information. Submitting a request does not guarantee provider availability.</p>
+</form></main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const supabase=createClient('https://vbsoozymvklhbnawzuea.supabase.co','sb_publishable_Szj7GC47lgvaL_hVU2ti5A_RgvbqE02');
+const form=document.getElementById('requestForm'),btn=document.getElementById('submit'),box=document.getElementById('status');
+form.addEventListener('submit',async e=>{
+ e.preventDefault();box.className='status';
+ const payload={customer_name:document.getElementById('name').value.trim(),phone:document.getElementById('phone').value.trim(),email:document.getElementById('email').value.trim()||null,neighbourhood:document.getElementById('area').value,service_category:document.getElementById('category').value,description:document.getElementById('description').value.trim(),preferred_contact:document.getElementById('contact').value};
+ if(!payload.customer_name||!payload.phone||!payload.neighbourhood||!payload.service_category||!payload.description){box.textContent='Please complete all required fields.';box.className='status show error';return}
+ btn.disabled=true;btn.textContent='Submitting…';
+ try{const {error}=await supabase.from('service_requests').insert(payload);if(error)throw error;box.textContent='Thank you. Your service request has been received. Our team can follow up using the contact details you provided.';box.className='status show success';form.reset()}
+ catch(err){box.textContent='We could not submit your request. Please try again later. If this continues, the platform administrator may need to finish the Supabase database setup.';box.className='status show error';console.error(err)}
+ finally{btn.disabled=false;btn.textContent='Submit service request'}
+});
+</script></body></html>
