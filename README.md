@@ -146,3 +146,31 @@ https://stardev.io/developers/garango123
 6. Submit a customer request and verify it appears in the `service_requests` table.
 
 The frontend uses only the Supabase publishable key. Never put a service-role key in browser code. Public visitors cannot read customer requests or pending provider records.
+
+
+## Administrator dashboard
+
+Open the deployed website's admin.html page. The dashboard provides seven areas:
+1. Provider application review with approve/reject decisions.
+2. Registered provider management, including suspension and reinstatement.
+3. Customer service request review and progress-status updates.
+4. Overview metrics for providers, pending applications and service requests.
+5. Service category management.
+6. Juba neighbourhood management.
+7. Administrator activity log.
+
+### Enable the first administrator
+
+1. Run the complete updated supabase-schema.sql in the Supabase SQL Editor.
+2. In Supabase Authentication, create the first administrator account using an email address and a strong password.
+3. In Supabase SQL Editor, grant the account administrator access. Replace the example email with the exact Auth email:
+
+    insert into public.admin_users (user_id, email)
+    select id, email from auth.users
+    where lower(email) = lower('YOUR_ADMIN_EMAIL')
+    on conflict (user_id) do nothing;
+
+4. Open admin.html on the deployed website and sign in with that account.
+5. To add another administrator, create their Auth account first, then explicitly grant access using the same SQL pattern.
+
+The dashboard checks administrator membership in the database. Public visitors cannot read customer requests, pending provider records or administrator activity. Provider approval and status changes are restricted to administrators. Never put a Supabase service-role key in frontend code.
