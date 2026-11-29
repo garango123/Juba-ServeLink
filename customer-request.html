@@ -38,6 +38,21 @@ button:disabled{opacity:.6;cursor:wait}.status{display:none;margin-top:16px;padd
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const supabase=createClient('https://vbsoozymvklhbnawzuea.supabase.co','sb_publishable_Szj7GC47lgvaL_hVU2ti5A_RgvbqE02');
 const form=document.getElementById('requestForm'),btn=document.getElementById('submit'),box=document.getElementById('status');
+const params = new URLSearchParams(window.location.search);
+const requestedService = params.get('category') || params.get('service') || '';
+const requestedArea = params.get('area') || '';
+if (requestedService) {
+  const select = document.getElementById('category');
+  const option = [...select.options].find(o => o.text.toLowerCase() === requestedService.toLowerCase() || o.text.toLowerCase().includes(requestedService.toLowerCase()));
+  if (option) select.value = option.value;
+  else document.getElementById('description').value = 'Service requested: ' + requestedService;
+}
+if (requestedArea) {
+  const select = document.getElementById('area');
+  const option = [...select.options].find(o => o.text.toLowerCase() === requestedArea.toLowerCase());
+  if (option) select.value = option.value;
+}
+
 form.addEventListener('submit',async e=>{
  e.preventDefault();box.className='status';
  const payload={customer_name:document.getElementById('name').value.trim(),phone:document.getElementById('phone').value.trim(),email:document.getElementById('email').value.trim()||null,neighbourhood:document.getElementById('area').value,service_category:document.getElementById('category').value,description:document.getElementById('description').value.trim(),preferred_contact:document.getElementById('contact').value};
