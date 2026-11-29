@@ -234,7 +234,7 @@
 
     <section id="how-it-works">
       <div class="container">
-        <div class="section-head"><div><div class="section-kicker">Simple and convenient</div><h2>How Juba ServeLink will work</h2><p>Our goal is to make finding and contacting a suitable professional straightforward.</p></div></div>
+        <div class="section-head"><div><div class="section-kicker">Simple and convenient</div><h2>How Juba ServeLink works</h2><p>Submit a request with your neighbourhood and contact details. The team can follow up as provider availability grows.</p></div></div>
         <div class="steps">
           <article class="step"><div class="step-number">1</div><h3>Search for a service</h3><p>Choose the type of help you need and the neighbourhood where the service is required.</p></article>
           <article class="step"><div class="step-number">2</div><h3>Compare providers</h3><p>Review provider details, service areas, experience and customer feedback when available.</p></article>
@@ -247,9 +247,9 @@
       <div class="container">
         <div class="provider-cta">
           <div><div class="section-kicker">Need a service?</div><h2>Tell us what you need.</h2><p>Submit a service request with your neighbourhood and contact details. Our team can follow up as provider availability grows.</p></div>
-          <a class="button button-primary" href="provider-register.html">I'm a Service Provider</a>
+          <a class="button button-primary" href="customer-request.html">Request a Service</a>
         </div>
-        <div class="notice"><strong>Launch notice:</strong> Juba ServeLink is currently in development. Provider listings are not yet live, and no provider has been verified through this website. Please agree on service details and prices directly before hiring anyone.</div>
+        <div class="notice"><strong>Launch notice:</strong> Juba ServeLink is opening as a community pilot. Provider listings will appear after applications are reviewed. At launch, provider availability is not guaranteed and no provider is verified until their profile is explicitly approved. Agree on service details and prices directly before hiring anyone.</div>
       </div>
     </section>
 
@@ -292,26 +292,19 @@
 
     document.getElementById('searchForm').addEventListener('submit', event => {
       event.preventDefault();
-      const query = document.getElementById('serviceSearch').value.trim().toLowerCase();
+      const service = document.getElementById('serviceSearch').value.trim();
       const area = document.getElementById('areaSearch').value;
-      const cards = [...document.querySelectorAll('.category')];
-      let matches = 0;
-      cards.forEach(card => {
-        const keywords = (card.dataset.keywords + ' ' + card.innerText).toLowerCase();
-        const matched = !query || keywords.includes(query);
-        card.style.display = matched ? '' : 'none';
-        if (matched) matches++;
+      const params = new URLSearchParams();
+      if (service) params.set('service', service);
+      if (area) params.set('area', area);
+      window.location.href = 'customer-request.html' + (params.toString() ? '?' + params.toString() : '');
+    });
+    document.querySelectorAll('.category').forEach(card => {
+      card.addEventListener('click', event => {
+        event.preventDefault();
+        const params = new URLSearchParams({category: card.querySelector('strong').textContent});
+        window.location.href = 'customer-request.html?' + params.toString();
       });
-      const message = document.getElementById('searchMessage');
-      message.style.display = 'block';
-      if (matches) {
-        message.textContent = (query ? 'Showing matching service categories.' : 'Showing all service categories.') +
-          (area ? ' Selected area: ' + area + '.' : ' Area: all Juba areas.') +
-          ' Provider search will become available after verified listings are added.';
-        document.getElementById('services').scrollIntoView({behavior: 'smooth'});
-      } else {
-        message.textContent = 'No matching category found. Try a broader search or choose “Other Services”.';
-      }
     });
   </script>
 </body>
